@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-bg-primary text-warm-white font-dm antialiased;
+    min-height: 100vh;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #13131A;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2A2A35;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3A3A48;
+  }
+}
+
+@layer components {
+  .grain-overlay {
+    position: relative;
+  }
+  .grain-overlay::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 200px 200px;
+  }
+
+  .card-hover {
+    @apply transition-all duration-300 ease-out;
+  }
+  .card-hover:hover {
+    @apply border-[#3A3A50] shadow-lime-glow-sm;
+    transform: translateY(-2px);
+  }
+
+  .btn-primary {
+    @apply bg-lime text-bg-primary font-syne font-bold px-6 py-3 rounded-lg transition-all duration-200 hover:bg-[#d4ff1a] hover:scale-[1.02] active:scale-[0.98] inline-flex items-center gap-2;
+  }
+
+  .btn-ghost {
+    @apply border border-border-card text-warm-white/70 font-dm px-6 py-3 rounded-lg transition-all duration-200 hover:border-[#3A3A50] hover:text-warm-white hover:bg-white/5 inline-flex items-center gap-2;
+  }
+
+  .section-label {
+    @apply font-syne text-xs font-bold tracking-[0.2em] uppercase text-warm-white/40;
+  }
+
+  .section-title {
+    @apply font-syne font-bold text-warm-white;
+  }
+
+  .shimmer-bg {
+    background: linear-gradient(90deg, #13131A 25%, #1C1C27 50%, #13131A 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.8s infinite;
+  }
+
+  .metric-card {
+    @apply bg-bg-card border border-border-card rounded-2xl p-6 card-hover;
+  }
+
+  .insight-card {
+    @apply bg-bg-card border border-border-card rounded-2xl p-6 card-hover;
+  }
+
+  .lime-tag {
+    @apply text-[10px] font-syne font-bold tracking-widest uppercase bg-lime/10 text-lime px-2.5 py-1 rounded-full;
+  }
+
+  .input-field {
+    @apply bg-surface-2 border border-border-card rounded-lg px-4 py-2.5 text-warm-white placeholder-warm-white/30 font-dm text-sm outline-none transition-all duration-200 focus:border-lime/50 focus:bg-[#1C1C2A] w-full;
+  }
+}
+
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  header, .btn-ghost, .btn-primary { display: none !important; }
+  .bg-bg-card { background: #f9f9f9 !important; }
+  .text-warm-white { color: #111 !important; }
+  .text-warm-white\/40, .text-warm-white\/50, .text-warm-white\/30 { color: #555 !important; }
+}
+
+@layer utilities {
+  .text-gradient-lime {
+    background: linear-gradient(135deg, #C8FF00 0%, #90EE00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .border-gradient {
+    border-image: linear-gradient(135deg, #C8FF00, #7C3AED) 1;
+  }
+
+  .animate-delay-100 { animation-delay: 100ms; }
+  .animate-delay-200 { animation-delay: 200ms; }
+  .animate-delay-300 { animation-delay: 300ms; }
+  .animate-delay-400 { animation-delay: 400ms; }
+  .animate-delay-500 { animation-delay: 500ms; }
+  .animate-delay-600 { animation-delay: 600ms; }
+  .animate-delay-700 { animation-delay: 700ms; }
+
+  .opacity-0-init {
+    opacity: 0;
+  }
+
+  .fade-in-up {
+    animation: fadeInUp 0.6s ease-out forwards;
+  }
+}

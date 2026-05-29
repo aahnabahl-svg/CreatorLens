@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreatorLens — Know exactly what content to make next</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'bg-primary': '#0A0A0F',
+            'bg-card': '#13131A',
+            'border-card': '#2A2A35',
+            lime: '#C8FF00',
+            'warm-white': '#F5F0E8',
+            'purple-accent': '#7C3AED',
+            coral: '#FF6B6B',
+            'surface-2': '#1C1C27',
+          },
+          fontFamily: {
+            syne: ['Syne', 'sans-serif'],
+            dm: ['DM Sans', 'sans-serif'],
+          },
+          animation: {
+            'orb-float-1': 'orbFloat1 22s ease-in-out infinite',
+            'orb-float-2': 'orbFloat2 28s ease-in-out infinite',
+            shimmer: 'shimmer 1.8s infinite',
+            'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+            'spin-slow': 'spin 1s linear infinite',
+          },
+          keyframes: {
+            orbFloat1: {
+              '0%,100%': { transform: 'translate(0,0) scale(1)' },
+              '33%': { transform: 'translate(80px,-60px) scale(1.08)' },
+              '66%': { transform: 'translate(-40px,50px) scale(0.92)' },
+            },
+            orbFloat2: {
+              '0%,100%': { transform: 'translate(0,0) scale(1)' },
+              '40%': { transform: 'translate(-90px,70px) scale(1.05)' },
+              '75%': { transform: 'translate(60px,-50px) scale(0.95)' },
+            },
+            shimmer: {
+              '0%': { backgroundPosition: '-200% 0' },
+              '100%': { backgroundPosition: '200% 0' },
+            },
+            fadeInUp: {
+              '0%': { opacity: '0', transform: 'translateY(20px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+          },
+          boxShadow: {
+            'lime-glow': '0 0 30px rgba(200,255,0,0.12)',
+            'lime-glow-sm': '0 0 16px rgba(200,255,0,0.08)',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: #0A0A0F; color: #F5F0E8; min-height: 100vh; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #13131A; }
+    ::-webkit-scrollbar-thumb { background: #2A2A35; border-radius: 3px; }
+    .grain::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+    }
+    .text-gradient { background: linear-gradient(135deg,#C8FF00 0%,#90EE00 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .card { background: #13131A; border: 1px solid #2A2A35; border-radius: 16px; transition: all 0.25s ease; }
+    .card:hover { border-color: #3A3A50; box-shadow: 0 0 16px rgba(200,255,0,0.08); transform: translateY(-2px); }
+    .btn-primary { background: #C8FF00; color: #0A0A0F; font-family: 'Syne',sans-serif; font-weight: 700; padding: 12px 24px; border-radius: 10px; border: none; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+    .btn-primary:hover { background: #d4ff1a; transform: scale(1.02); }
+    .btn-ghost { background: transparent; color: rgba(245,240,232,0.65); border: 1px solid #2A2A35; padding: 10px 20px; border-radius: 10px; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-family: 'DM Sans',sans-serif; }
+    .btn-ghost:hover { border-color: #3A3A50; color: #F5F0E8; background: rgba(255,255,255,0.04); }
+    .lime-tag { font-family: 'Syne',sans-serif; font-weight: 700; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; background: rgba(200,255,0,0.1); color: #C8FF00; padding: 4px 10px; border-radius: 999px; display: inline-block; }
+    .section-label { font-family: 'Syne',sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(245,240,232,0.35); }
+    .upload-zone { border: 2px dashed #2A2A35; border-radius: 16px; padding: 40px; text-align: center; cursor: pointer; transition: all 0.25s; }
+    .upload-zone:hover, .upload-zone.drag-over { border-color: #C8FF00; background: rgba(200,255,0,0.04); box-shadow: 0 0 30px rgba(200,255,0,0.08); }
+    .shimmer-bg { background: linear-gradient(90deg, #13131A 25%, #1C1C27 50%, #13131A 75%); background-size: 200% 100%; animation: shimmer 1.8s infinite; }
+    .fade-in { animation: fadeInUp 0.5s ease-out forwards; }
+    .fade-in-1 { animation: fadeInUp 0.5s ease-out 0.05s both; }
+    .fade-in-2 { animation: fadeInUp 0.5s ease-out 0.12s both; }
+    .fade-in-3 { animation: fadeInUp 0.5s ease-out 0.19s both; }
+    .fade-in-4 { animation: fadeInUp 0.5s ease-out 0.26s both; }
+    .fade-in-5 { animation: fadeInUp 0.5s ease-out 0.33s both; }
+    .fade-in-6 { animation: fadeInUp 0.5s ease-out 0.4s both; }
+    @keyframes countUp { from { opacity: 0; } to { opacity: 1; } }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      header, .no-print { display: none !important; }
+    }
+    .heatmap-cell { border-radius: 3px; transition: all 0.15s; position: relative; }
+    .heatmap-cell:hover .tooltip { display: block; }
+    .tooltip { display: none; position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: #1C1C27; border: 1px solid #2A2A35; border-radius: 8px; padding: 6px 10px; font-size: 10px; white-space: nowrap; z-index: 20; pointer-events: none; }
+    .step-spin { border: 2px solid rgba(200,255,0,0.2); border-top-color: #C8FF00; border-radius: 50%; width: 14px; height: 14px; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="grain">
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useRef, useEffect, useCallback, useMemo } = React;
+    const {
+      AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid,
+      Tooltip, ResponsiveContainer, ReferenceDot, Cell,
+    } = Recharts;
+
+    // ─── Utils ────────────────────────────────────────────────────────────────
+
+    const delay = (ms) => new Promise(r => setTimeout(r, ms));
+
+    const seededRand = (s) => { const x = Math.sin(s+1)*10000; return x-Math.floor(x); };
+
+    function generateSampleData(platform = 'instagram') {
+      const posts = [];
+      const now = new Date();
+      const start = new Date(now);
+      start.setDate(start.getDate() - 89);
+      const types = ['Reel','Carousel','Static','Reel','Reel','Carousel'];
+      const captions = [
+        'POV: you finally figured out the algorithm',
+        'Things nobody tells you about growing on Instagram',
+        'How I got 10k followers without posting every day',
+        'The reel format that tripled my saves',
+        'Stop doing this if you want more reach',
+        'My content schedule and why it actually works',
+        'What I learned from 90 days of consistent posting',
+        'The exact hook formula I use for every reel',
+        'Behind the scenes of a 100k view reel',
+        'Why your engagement dropped (and how to fix it)',
+      ];
+      for (let i = 0; i < 90; i++) {
+        const date = new Date(start);
+        date.setDate(date.getDate() + i);
+        const dow = date.getDay();
+        const seed = i * 17 + 3;
+        const dayMult = [0.75,1.25,1.4,1.3,1.1,0.85,0.9][dow];
+        const peakHours = [7,8,18,19,20];
+        const hour = peakHours[Math.floor(seededRand(seed)*peakHours.length)];
+        const postType = types[i % types.length];
+        const typeMult = postType==='Reel'?1.35:postType==='Carousel'?1.15:0.85;
+        const baseReach = 2800 + seededRand(seed+1)*4200;
+        const reach = Math.floor(baseReach * dayMult * typeMult);
+        const baseER = 0.04 + seededRand(seed+3)*0.04;
+        const er = baseER * dayMult * typeMult;
+        const likes = Math.floor(reach * er * 0.65);
+        const comments = Math.floor(reach * er * 0.08);
+        const shares = Math.floor(reach * er * 0.06);
+        const saves = Math.floor(reach * er * 0.21);
+        const isoDate = date.toISOString().slice(0,10);
+        const caption = captions[i % captions.length];
+        if (platform === 'instagram') {
+          posts.push({ Date:`${isoDate} ${String(hour).padStart(2,'0')}:00`, Impressions:Math.floor(reach*1.35), Reach:reach, Likes:likes, Comments:comments, Shares:shares, Saves:saves, 'Profile Visits':Math.floor(reach*0.04), 'Post Type':postType, Caption:caption });
+        } else {
+          const views = Math.floor(baseReach*1.8*dayMult*typeMult);
+          posts.push({ Date:`${isoDate} ${String(hour).padStart(2,'0')}:00`, 'Video Views':views, Likes:Math.floor(views*er*0.7), Comments:Math.floor(views*er*0.09), Shares:Math.floor(views*er*0.1), 'Watch Time':Math.floor(views*15), 'Average Watch Percentage':(35+seededRand(seed+6)*45).toFixed(1) });
+        }
+      }
+      const rows = [Object.keys(posts[0]).join(','), ...posts.map(r => Object.values(r).map(v=>`"${v}"`).join(','))];
+      return new File([rows.join('\n')], `sample_${platform}.csv`, { type:'text/csv' });
+    }
+
+    function parseCSV(file, platform) {
+      return new Promise((resolve, reject) => {
+        Papa.parse(file, {
+          header: true, skipEmptyLines: true,
+          complete: (result) => {
+            try {
+              if (!result.data?.length) { reject(new Error('CSV is empty.')); return; }
+              const headers = Object.keys(result.data[0]);
+              const fuzzy = (h, cands) => { const n=h.toLowerCase().replace(/[^a-z0-9]/g,' ').trim(); return cands.some(c=>n===c||n.includes(c)||c.includes(n)); };
+              const findCol = (cands) => headers.find(h => fuzzy(h,cands));
+
+              const dateCol = findCol(['date','post date','timestamp','published']);
+              if (!dateCol) { reject(new Error(`No date column found. Found: ${headers.join(', ')}`)); return; }
+
+              const parseNum = v => isNaN(parseFloat(String(v).replace(/[^0-9.\-]/g,''))) ? 0 : parseFloat(String(v).replace(/[^0-9.\-]/g,''));
+              const parseDate = s => { if (!s) return null; const d = new Date(String(s).trim()); return isNaN(d.getTime()) ? null : d; };
+              const DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+              const posts = [];
+              result.data.forEach(row => {
+                const date = parseDate(row[dateCol]);
+                if (!date) return;
+                const hour = date.getHours();
+                const dayOfWeek = date.getDay();
+                let er, likes, comments, shares;
+                if (platform === 'instagram') {
+                  const reachCol = findCol(['reach']);
+                  const impCol = findCol(['impressions','impression']);
+                  const reach = parseNum(row[reachCol]) || parseNum(row[impCol]) || 1;
+                  likes = parseNum(row[findCol(['likes','like count'])]);
+                  comments = parseNum(row[findCol(['comments','comment'])]);
+                  shares = parseNum(row[findCol(['shares','share'])]);
+                  const saves = parseNum(row[findCol(['saves','save','bookmarks'])]);
+                  er = ((likes+comments+shares+saves)/Math.max(reach,1))*100;
+                  posts.push({ date, dayOfWeek, hour, reach, likes, comments, shares, saves, postType:(row[findCol(['post type','type','media type'])]||'Unknown').trim(), caption:(row[findCol(['caption','description','text'])]||'').slice(0,150), engagementRate:er });
+                } else {
+                  const views = parseNum(row[findCol(['video views','views'])]) || 1;
+                  likes = parseNum(row[findCol(['likes'])]);
+                  comments = parseNum(row[findCol(['comments'])]);
+                  shares = parseNum(row[findCol(['shares'])]);
+                  er = ((likes+comments+shares)/Math.max(views,1))*100;
+                  posts.push({ date, dayOfWeek, hour, views:parseNum(row[findCol(['video views','views'])]), likes, comments, shares, postType:'Video', caption:'', engagementRate:er });
+                }
+              });
+
+              if (!posts.length) { reject(new Error('No valid rows parsed.')); return; }
+              posts.sort((a,b) => a.date-b.date);
+              const avgER = posts.reduce((s,p)=>s+p.engagementRate,0)/posts.length;
+              const sorted = [...posts].sort((a,b)=>b.engagementRate-a.engagementRate);
+              const topPosts = sorted.slice(0,3);
+              const bottomPosts = sorted.slice(-3).reverse();
+              const ct = {};
+              posts.forEach(p => {
+                const t = p.postType||'Unknown';
+                if (!ct[t]) ct[t]={count:0,totalER:0,avgER:0};
+                ct[t].count++; ct[t].totalER+=p.engagementRate;
+              });
+              Object.keys(ct).forEach(t => ct[t].avgER=ct[t].totalER/ct[t].count);
+              const bestContentType = Object.entries(ct).sort((a,b)=>b[1].avgER-a[1].avgER)[0]?.[0]||'Reel';
+              const dayBreakdown = DAY.map((day,i) => {
+                const dp = posts.filter(p=>p.dayOfWeek===i);
+                return { day, avgER:dp.length?dp.reduce((s,p)=>s+p.engagementRate,0)/dp.length:0, count:dp.length };
+              });
+              const peakDay = [...dayBreakdown].sort((a,b)=>b.avgER-a.avgER)[0]?.day||'Wednesday';
+              const heatmapData = [];
+              for (let d=0;d<7;d++) for (let h=0;h<24;h++) {
+                const cell = posts.filter(p=>p.dayOfWeek===d&&p.hour===h);
+                heatmapData.push({ day:d, hour:h, value:cell.length?cell.reduce((s,p)=>s+p.engagementRate,0)/cell.length:0, count:cell.length });
+              }
+              resolve({ posts, platform, metrics:{ avgEngagementRate:avgER, totalPosts:posts.length, bestContentType, peakDay, totalLikes:posts.reduce((s,p)=>s+p.likes,0), totalComments:posts.reduce((s,p)=>s+p.comments,0), totalShares:posts.reduce((s,p)=>s+p.shares,0) }, topPosts, bottomPosts, contentTypes:ct, dayBreakdown, heatmapData, dateRange:{start:posts[0].date,end:posts[posts.length-1].date} });
+            } catch(e) { reject(new Error(`Parse error: ${e.message}`)); }
+          },
+          error: (e) => reject(new Error(e.message)),
+        });
+      });
+    }
+
+    async function callClaudeAPI(apiKey, data, platform) {
+      const { posts, metrics, topPosts, bottomPosts, contentTypes, dayBreakdown } = data;
+      const topSummary = topPosts.map(p=>`- ${p.date.toLocaleDateString()}: ${p.engagementRate.toFixed(2)}% ER, ${p.postType}${p.caption?`, "${p.caption.slice(0,60)}"`:''}`).join('\n');
+      const ctSummary = Object.entries(contentTypes).sort((a,b)=>b[1].avgER-a[1].avgER).map(([t,s])=>`- ${t}: ${s.avgER.toFixed(2)}% ER, ${s.count} posts`).join('\n');
+      const daySummary = [...dayBreakdown].filter(d=>d.count>0).sort((a,b)=>b.avgER-a.avgER).slice(0,4).map(d=>`- ${d.day}: ${d.avgER.toFixed(2)}% avg ER`).join('\n');
+      const prompt = `Analyze this creator's ${platform} performance (${posts.length} posts, avg ER ${metrics.avgEngagementRate.toFixed(2)}%).
+
+TOP POSTS:\n${topSummary}
+CONTENT TYPES:\n${ctSummary}
+BEST DAYS:\n${daySummary}
+
+Provide JSON with: hooks (array of 3 specific example hooks to use verbatim), contentRecommendations (array of 3 objects: format, topic, angle), engagementDiagnosis (2-3 sentences referencing actual numbers), postingStrategy (specific days/times with reasoning), bigInsight (the single most non-obvious observation).
+
+Respond ONLY with valid JSON, no markdown.`;
+
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type':'application/json', 'x-api-key':apiKey, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+        body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1800, system:'You are an expert social media strategist. Be specific, direct, reference actual numbers. Respond only with valid JSON.', messages:[{role:'user',content:prompt}] }),
+      });
+      if (!res.ok) throw new Error(`API ${res.status}`);
+      const d = await res.json();
+      const text = d.content?.[0]?.text || '';
+      const m = text.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('No JSON in response');
+      return JSON.parse(m[0]);
+    }
+
+    function getFallbackInsights(data) {
+      return {
+        hooks: [
+          `"I analyzed my last ${data?.metrics?.totalPosts||90} posts and found the one pattern that explains everything..."`,
+          `"The content type that's secretly killing your ${data?.metrics?.platform||'Instagram'} engagement (hint: you're already doing it)"`,
+          `"Why posting on ${data?.metrics?.peakDay||'Tuesday'} tripled my reach — the data doesn't lie"`,
+        ],
+        contentRecommendations: [
+          { format:data?.metrics?.bestContentType||'Reel', topic:'Behind-the-scenes process breakdown', angle:'Show the unedited messy middle of creating your best-performing content — authenticity drives saves more than production value' },
+          { format:'Carousel', topic:'Data-backed tips in your niche', angle:'Frame as "X things the algorithm won\'t tell you" — carousels get saved and revisited, which trains the algorithm to push you to non-followers' },
+          { format:'Static', topic:'Contrarian take in your niche', angle:'A bold opinion your audience will debate — comment velocity in the first 30 mins is your biggest ranking signal' },
+        ],
+        engagementDiagnosis: `Your engagement peaks consistently on ${data?.metrics?.peakDay||'weekdays'}, suggesting your audience is most active midweek. ${data?.metrics?.bestContentType||'Video'} content drives significantly higher engagement than other formats in your mix. The delta between your top and bottom performers points to hook quality and posting time as your highest-leverage variables.`,
+        postingStrategy: `Prioritize ${data?.metrics?.peakDay||'Tuesday–Thursday'} for your highest-effort content. Post between 7–9 AM or 6–8 PM local time when scroll velocity peaks. Limit to 4–5 posts per week — consistency beats frequency for the algorithm.`,
+        bigInsight: `Your saves-to-likes ratio reveals your audience treats your content as reference material — they're coming back to it. This is a powerful signal to double down on educational or how-to formats, which the algorithm will push far beyond your current follower base.`,
+        isFallback: true,
+      };
+    }
+
+    // ─── Components ───────────────────────────────────────────────────────────
+
+    function OrbBg() {
+      return (
+        <div style={{position:'fixed',inset:0,pointerEvents:'none',overflow:'hidden',zIndex:0}}>
+          <div className="animate-orb-float-1" style={{position:'absolute',width:700,height:700,top:'-10%',left:'-5%',background:'radial-gradient(circle, rgba(200,255,0,0.07) 0%, transparent 65%)',filter:'blur(45px)',borderRadius:'50%'}}/>
+          <div className="animate-orb-float-2" style={{position:'absolute',width:600,height:600,bottom:'5%',right:'-8%',background:'radial-gradient(circle, rgba(124,58,237,0.09) 0%, transparent 65%)',filter:'blur(50px)',borderRadius:'50%'}}/>
+        </div>
+      );
+    }
+
+    function Toast({ message, type='warn', onDismiss }) {
+      const isWarn = type==='warn';
+      const colors = isWarn
+        ? { bg:'#1C1510', border:'#3A2A18', text:'#F59E0B' }
+        : { bg:'#1C1010', border:'#4A1A1A', text:'#FF9B9B' };
+      return (
+        <div style={{position:'fixed',top:20,right:20,zIndex:9998,maxWidth:360,background:colors.bg,border:`1px solid ${colors.border}`,color:colors.text,borderRadius:12,padding:'14px 18px',display:'flex',gap:10,alignItems:'flex-start',boxShadow:'0 8px 32px rgba(0,0,0,0.5)'}}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style={{flexShrink:0,marginTop:1}}><path d="M12 9v4M12 16.5v.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="currentColor" strokeWidth="1.8"/></svg>
+          <p style={{fontSize:13,flex:1,lineHeight:1.5}}>{message}</p>
+          <button onClick={onDismiss} style={{background:'none',border:'none',cursor:'pointer',color:colors.text,opacity:0.5,padding:0,lineHeight:1}} onMouseOver={e=>e.target.style.opacity=1} onMouseOut={e=>e.target.style.opacity=0.5}>✕</button>
+        </div>
+      );
+    }
+
+    function ApiKeyInput({ apiKey, onChange }) {
+      const [local, setLocal] = useState(apiKey);
+      const [show, setShow] = useState(false);
+      const saved = apiKey?.startsWith('sk-ant-');
+      return (
+        <div style={{background:'#1C1C27',border:'1px solid #2A2A35',borderRadius:10,padding:'8px 14px',display:'flex',alignItems:'center',gap:8}}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" style={{opacity:0.3,flexShrink:0}}><rect x="3" y="11" width="18" height="11" rx="2" stroke="#F5F0E8" strokeWidth="1.8"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="#F5F0E8" strokeWidth="1.8"/></svg>
+          <input type={show?'text':'password'} placeholder="Claude API key (sk-ant-...)" value={local} onChange={e=>setLocal(e.target.value)} onBlur={()=>onChange(local)}
+            style={{flex:1,background:'transparent',border:'none',outline:'none',fontSize:12,color:'rgba(245,240,232,0.7)',fontFamily:'monospace',minWidth:0}}/>
+          {saved && <span style={{fontSize:9,fontFamily:'Syne',fontWeight:700,letterSpacing:'0.15em',textTransform:'uppercase',color:'rgba(200,255,0,0.7)',flexShrink:0}}>SAVED</span>}
+          <button onClick={()=>setShow(!show)} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(245,240,232,0.3)',padding:0,display:'flex',alignItems:'center'}}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8"/><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="1.8"/></svg>
+          </button>
+        </div>
+      );
+    }
+
+    function UploadZone({ platform, onFile }) {
+      const inputRef = useRef(null);
+      const [isDrag, setIsDrag] = useState(false);
+      const [fileName, setFileName] = useState(null);
+      const instructions = platform==='instagram'
+        ? 'Instagram → Professional dashboard → Export data'
+        : 'TikTok → Creator tools → Analytics → Export';
+      const handleDrop = e => { e.preventDefault(); setIsDrag(false); const f=e.dataTransfer.files[0]; if(f?.name.endsWith('.csv')){setFileName(f.name);onFile(f);} };
+      const handleChange = e => { const f=e.target.files[0]; if(f){setFileName(f.name);onFile(f);} };
+      return (
+        <div className={`upload-zone${isDrag?' drag-over':''}`} onClick={()=>inputRef.current?.click()} onDrop={handleDrop} onDragOver={e=>{e.preventDefault();setIsDrag(true);}} onDragLeave={()=>setIsDrag(false)}>
+          <input ref={inputRef} type="file" accept=".csv" style={{display:'none'}} onChange={handleChange}/>
+          <div style={{width:52,height:52,background:isDrag?'rgba(200,255,0,0.12)':'#1C1C27',borderRadius:12,display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto 16px'}}>
+            {fileName
+              ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#C8FF00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              : <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke={isDrag?'#C8FF00':'rgba(245,240,232,0.4)'} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            }
+          </div>
+          {fileName
+            ? <div><p style={{fontFamily:'Syne',fontWeight:700,color:'#C8FF00',fontSize:13,marginBottom:4}}>{fileName}</p><p style={{color:'rgba(245,240,232,0.3)',fontSize:12}}>Click to change</p></div>
+            : <div><p style={{fontFamily:'Syne',fontWeight:700,fontSize:13,marginBottom:4}}>{isDrag?'Drop it!':'Drag & drop or click to upload'}</p><p style={{color:'rgba(245,240,232,0.35)',fontSize:12}}>.csv files only</p></div>
+          }
+          <div style={{marginTop:20,paddingTop:16,borderTop:'1px solid rgba(42,42,53,0.6)'}}>
+            <p style={{color:'rgba(245,240,232,0.28)',fontSize:11,lineHeight:1.6}}>{instructions}</p>
+          </div>
+        </div>
+      );
+    }
+
+    function Landing({ platform, setPlatform, onFileUpload, onSampleData, apiKey, onApiKeyChange, error, onErrorDismiss }) {
+      return (
+        <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',position:'relative'}}>
+          <OrbBg/>
+          {error && <Toast message={error} type="warn" onDismiss={onErrorDismiss}/>}
+          <header style={{position:'relative',zIndex:10,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'18px 32px'}}>
+            <div style={{display:'flex',alignItems:'center',gap:10}}>
+              <div style={{width:28,height:28,background:'#C8FF00',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 11L7 3l5 8H2z" fill="#0A0A0F"/></svg>
+              </div>
+              <span style={{fontFamily:'Syne',fontWeight:700,fontSize:15,letterSpacing:'-0.01em'}}>CreatorLens</span>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:12}}>
+              <div style={{width:280}}><ApiKeyInput apiKey={apiKey} onChange={onApiKeyChange}/></div>
+              <div style={{display:'flex',alignItems:'center',gap:6,fontSize:11,color:'rgba(245,240,232,0.22)'}}>
+                <span style={{width:6,height:6,borderRadius:'50%',background:'rgba(200,255,0,0.6)',animation:'none',display:'inline-block'}}/>
+                Beta
+              </div>
+            </div>
+          </header>
+
+          <main style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',padding:'40px 32px 80px',position:'relative',zIndex:10}}>
+            <div style={{width:'100%',maxWidth:900}}>
+              <div className="fade-in-1" style={{display:'flex',justifyContent:'center',marginBottom:28}}>
+                <span style={{border:'1px solid rgba(200,255,0,0.2)',background:'rgba(200,255,0,0.06)',color:'#C8FF00',fontSize:10,fontFamily:'Syne',fontWeight:700,letterSpacing:'0.18em',textTransform:'uppercase',padding:'7px 16px',borderRadius:999,display:'inline-flex',alignItems:'center',gap:8}}>
+                  <span style={{width:6,height:6,borderRadius:'50%',background:'#C8FF00'}}/>AI Content Strategy
+                </span>
+              </div>
+
+              <h1 className="fade-in-2" style={{fontFamily:'Syne',fontWeight:800,fontSize:'clamp(38px,7vw,78px)',lineHeight:0.95,letterSpacing:'-0.02em',textAlign:'center',marginBottom:20}}>
+                Know exactly what<br/><span className="text-gradient">content to make</span> next.
+              </h1>
+
+              <p className="fade-in-3" style={{color:'rgba(245,240,232,0.45)',fontSize:'clamp(15px,1.8vw,19px)',textAlign:'center',maxWidth:520,margin:'0 auto 40px',fontWeight:300,lineHeight:1.7}}>
+                Upload your analytics. Get a strategy that actually works — powered by real data, not guesswork.
+              </p>
+
+              <div className="fade-in-4" style={{display:'flex',justifyContent:'center',marginBottom:36}}>
+                <div style={{display:'inline-flex',gap:4,background:'#13131A',border:'1px solid #2A2A35',borderRadius:14,padding:5}}>
+                  {['instagram','tiktok'].map(p=>(
+                    <button key={p} onClick={()=>setPlatform(p)}
+                      style={{display:'flex',alignItems:'center',gap:8,padding:'9px 18px',borderRadius:10,border:'none',cursor:'pointer',fontFamily:'Syne',fontWeight:700,fontSize:13,transition:'all 0.2s',background:platform===p?'#C8FF00':'transparent',color:platform===p?'#0A0A0F':'rgba(245,240,232,0.45)'}}>
+                      {p==='instagram'
+                        ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="6" stroke="currentColor" strokeWidth="1.8"/><circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.8"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+                        : <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.82a8.19 8.19 0 0 0 4.77 1.52V6.89a4.85 4.85 0 0 1-1-.2z"/></svg>
+                      }
+                      {p.charAt(0).toUpperCase()+p.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="fade-in-5" style={{maxWidth:480,margin:'0 auto 20px'}}>
+                <UploadZone platform={platform} onFile={onFileUpload}/>
+              </div>
+
+              <div className="fade-in-6" style={{display:'flex',justifyContent:'center'}}>
+                <button onClick={onSampleData} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(245,240,232,0.38)',fontSize:13,fontFamily:'DM Sans',display:'flex',alignItems:'center',gap:8,transition:'color 0.2s',padding:'8px 16px',borderRadius:8}}
+                  onMouseOver={e=>{e.currentTarget.style.color='#C8FF00';}} onMouseOut={e=>{e.currentTarget.style.color='rgba(245,240,232,0.38)';}}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  Don't have a CSV? Try with 90-day sample data
+                </button>
+              </div>
+            </div>
+
+            <div style={{width:'100%',maxWidth:720,marginTop:80}}>
+              <p className="section-label" style={{textAlign:'center',marginBottom:36}}>How it works</p>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:20}}>
+                {[
+                  {n:'01',title:'Upload CSV',desc:'Export from Instagram or TikTok and drop the CSV file here.',icon:<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>},
+                  {n:'02',title:'AI Analysis',desc:'Claude analyzes 90 days of data to find patterns you\'d never spot manually.',icon:<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.8"/><path d="M12 8v4l3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>},
+                  {n:'03',title:'Get Strategy',desc:'Receive hook ideas, content recommendations, and your exact best posting times.',icon:<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M22 4L12 14.01l-3-3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>},
+                ].map((s,i)=>(
+                  <div key={i} style={{display:'flex',flexDirection:'column',alignItems:'center',textAlign:'center'}}>
+                    <div style={{position:'relative',width:52,height:52,background:'#13131A',border:'1px solid #2A2A35',borderRadius:14,display:'flex',alignItems:'center',justifyContent:'center',color:'rgba(245,240,232,0.5)',marginBottom:14}}>
+                      {s.icon}
+                      <span style={{position:'absolute',top:-8,right:-8,width:18,height:18,background:'#C8FF00',borderRadius:'50%',color:'#0A0A0F',fontSize:9,fontFamily:'Syne',fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center'}}>{i+1}</span>
+                    </div>
+                    <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:13,marginBottom:8}}>{s.title}</h3>
+                    <p style={{color:'rgba(245,240,232,0.32)',fontSize:12,lineHeight:1.7}}>{s.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </main>
+
+          <footer style={{position:'relative',zIndex:10,borderTop:'1px solid rgba(42,42,53,0.3)',padding:'16px 32px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+            <p style={{color:'rgba(245,240,232,0.2)',fontSize:12}}>© 2025 CreatorLens</p>
+            <a href="https://anthropic.com" target="_blank" rel="noopener noreferrer" style={{color:'rgba(245,240,232,0.2)',fontSize:12,display:'flex',alignItems:'center',gap:6,textDecoration:'none'}} onMouseOver={e=>e.currentTarget.style.color='rgba(245,240,232,0.4)'} onMouseOut={e=>e.currentTarget.style.color='rgba(245,240,232,0.2)'}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.8"/><path d="M12 8v4l3 3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+              Built with Claude API
+            </a>
+          </footer>
+        </div>
+      );
+    }
+
+    function Processing({ step }) {
+      const steps = [
+        {label:'Parsing your analytics...',sub:'Reading CSV structure and validating data'},
+        {label:'Identifying top performing content...',sub:'Finding your highest engagement posts'},
+        {label:'Analyzing engagement patterns...',sub:'Mapping day-of-week and time trends'},
+        {label:'Generating your strategy...',sub:'Claude is crafting personalized insights'},
+      ];
+      return (
+        <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',position:'relative'}}>
+          <OrbBg/>
+          <div style={{position:'relative',zIndex:10,width:'100%',maxWidth:420,padding:'0 24px'}}>
+            <div style={{display:'flex',flexDirection:'column',alignItems:'center',marginBottom:48}}>
+              <div style={{width:56,height:56,background:'#C8FF00',borderRadius:16,display:'flex',alignItems:'center',justifyContent:'center',marginBottom:16,boxShadow:'0 0 30px rgba(200,255,0,0.2)'}}>
+                <svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M4 20L13 5l9 15H4z" fill="#0A0A0F"/></svg>
+              </div>
+              <h2 style={{fontFamily:'Syne',fontWeight:700,fontSize:20,marginBottom:6}}>Analyzing your content</h2>
+              <p style={{color:'rgba(245,240,232,0.35)',fontSize:13}}>This takes about 10 seconds</p>
+            </div>
+
+            <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:24}}>
+              {steps.map((s,i)=>{
+                const done=i<step, active=i===step, pending=i>step;
+                return (
+                  <div key={i} style={{display:'flex',alignItems:'center',gap:14,padding:'14px 18px',borderRadius:12,border:`1px solid ${active?'rgba(200,255,0,0.2)':'#2A2A35'}`,background:active?'rgba(200,255,0,0.04)':'#13131A',opacity:pending?0.3:1,transition:'all 0.3s'}}>
+                    <div style={{width:20,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                      {done
+                        ? <div style={{width:18,height:18,background:'#C8FF00',borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center'}}><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0A0A0F" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
+                        : active ? <div className="step-spin"/>
+                        : <div style={{width:14,height:14,borderRadius:'50%',border:'2px solid rgba(245,240,232,0.15)'}}/>
+                      }
+                    </div>
+                    <div style={{flex:1}}>
+                      <p style={{fontSize:13,fontWeight:500,color:active?'#F5F0E8':done?'rgba(245,240,232,0.55)':'rgba(245,240,232,0.25)',lineHeight:1.4}}>{s.label}</p>
+                      {active && <p style={{fontSize:11,color:'rgba(245,240,232,0.3)',marginTop:3}}>{s.sub}</p>}
+                    </div>
+                    {done && <span style={{fontSize:9,fontFamily:'Syne',fontWeight:700,color:'rgba(200,255,0,0.6)',letterSpacing:'0.15em',textTransform:'uppercase'}}>DONE</span>}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div style={{height:4,background:'#2A2A35',borderRadius:4,overflow:'hidden'}}>
+              <div style={{height:'100%',background:'#C8FF00',borderRadius:4,width:`${((step+0.6)/steps.length)*100}%`,transition:'width 0.5s ease-out'}}/>
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',marginTop:8}}>
+              <span style={{fontSize:11,color:'rgba(245,240,232,0.25)'}}>{Math.round(((step+0.6)/steps.length)*100)}%</span>
+              <span style={{fontSize:11,color:'rgba(245,240,232,0.25)'}}>Step {Math.min(step+1,steps.length)} of {steps.length}</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CountUp({ target, decimals=0, suffix='' }) {
+      const [val, setVal] = useState(0);
+      const rafRef = useRef(null);
+      useEffect(() => {
+        const start = performance.now();
+        const dur = 1400;
+        const animate = ts => {
+          const t = Math.min((ts-start)/dur,1);
+          const e = 1-Math.pow(1-t,3);
+          setVal(target*e);
+          if (t<1) rafRef.current=requestAnimationFrame(animate);
+        };
+        rafRef.current=requestAnimationFrame(animate);
+        return () => cancelAnimationFrame(rafRef.current);
+      }, [target]);
+      const disp = target>=1000 ? `${(val/1000).toFixed(1)}K` : decimals>0 ? val.toFixed(decimals) : Math.round(val).toString();
+      return <span>{disp}{suffix}</span>;
+    }
+
+    function MetricCard({ label, value, suffix='', prefix='', subtext, trend, icon, delay=0, highlight=false, textValue=null }) {
+      const numVal = typeof value==='number' ? value : parseFloat(value)||0;
+      return (
+        <div className="card" style={{padding:24,animation:`fadeInUp 0.5s ease-out ${delay}ms both`}}>
+          <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:16}}>
+            <div style={{width:36,height:36,background:highlight?'rgba(200,255,0,0.1)':'#1C1C27',borderRadius:10,display:'flex',alignItems:'center',justifyContent:'center',color:highlight?'#C8FF00':'rgba(245,240,232,0.4)'}}>
+              {icon}
+            </div>
+            {trend && (
+              <span style={{display:'flex',alignItems:'center',gap:4,fontSize:12,fontWeight:500,color:trend>0?'#C8FF00':'#FF6B6B'}}>
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d={trend>0?'M6 9V3M3 6l3-3 3 3':'M6 3v6M3 6l3 3 3-3'} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                {Math.abs(trend).toFixed(1)}%
+              </span>
+            )}
+          </div>
+          <div style={{marginBottom:4}}>
+            {textValue
+              ? <span style={{fontFamily:'Syne',fontWeight:800,fontSize:28,lineHeight:1,display:'block'}}>{textValue}</span>
+              : <span style={{fontFamily:'Syne',fontWeight:800,fontSize:28,lineHeight:1}}>{prefix}<CountUp target={numVal} decimals={numVal%1!==0?2:0}/>{suffix}</span>
+            }
+          </div>
+          <p style={{color:'rgba(245,240,232,0.38)',fontSize:11,fontWeight:600,fontFamily:'Syne',letterSpacing:'0.12em',textTransform:'uppercase'}}>{label}</p>
+          {subtext && <p style={{color:'rgba(245,240,232,0.28)',fontSize:12,marginTop:8,lineHeight:1.5}}>{subtext}</p>}
+        </div>
+      );
+    }
+
+    function EngChart({ posts }) {
+      const step = Math.max(1,Math.floor(posts.length/45));
+      const data = posts.filter((_,i)=>i%step===0).map(p=>({
+        name:p.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}),
+        er:parseFloat(p.engagementRate.toFixed(3)),
+      }));
+      const maxP = data.reduce((b,d)=>d.er>b.er?d:b, data[0]);
+      const minP = data.reduce((b,d)=>d.er<b.er?d:b, data[0]);
+      const CustomTip = ({active,payload,label}) => {
+        if (!active||!payload?.length) return null;
+        return <div style={{background:'#1C1C27',border:'1px solid #2A2A35',borderRadius:10,padding:'10px 14px'}}><p style={{color:'rgba(245,240,232,0.4)',fontSize:11,marginBottom:4}}>{label}</p><p style={{fontFamily:'Syne',fontWeight:700,color:'#C8FF00',fontSize:18}}>{payload[0]?.value?.toFixed(2)}%</p><p style={{color:'rgba(245,240,232,0.3)',fontSize:11}}>engagement rate</p></div>;
+      };
+      return (
+        <div className="card" style={{padding:24}}>
+          <div style={{marginBottom:20}}>
+            <p className="section-label" style={{marginBottom:4}}>Performance</p>
+            <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:17}}>Engagement rate per post</h3>
+          </div>
+          <ResponsiveContainer width="100%" height={260}>
+            <AreaChart data={data} margin={{top:20,right:8,left:-20,bottom:0}}>
+              <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#C8FF00" stopOpacity={0.15}/><stop offset="95%" stopColor="#C8FF00" stopOpacity={0}/></linearGradient></defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#2A2A35" vertical={false}/>
+              <XAxis dataKey="name" tick={{fill:'#F5F0E8',opacity:0.22,fontSize:10}} axisLine={false} tickLine={false} interval={Math.floor(data.length/6)}/>
+              <YAxis tick={{fill:'#F5F0E8',opacity:0.22,fontSize:10}} axisLine={false} tickLine={false} tickFormatter={v=>`${v.toFixed(1)}%`}/>
+              <Tooltip content={<CustomTip/>} cursor={{stroke:'#C8FF00',strokeWidth:1,strokeDasharray:'4 4',strokeOpacity:0.35}}/>
+              <Area type="monotoneX" dataKey="er" stroke="#C8FF00" strokeWidth={2} fill="url(#lg)" dot={false} activeDot={{r:5,fill:'#C8FF00',stroke:'#0A0A0F',strokeWidth:2}}/>
+              {maxP && <ReferenceDot x={maxP.name} y={maxP.er} r={5} fill="#C8FF00" stroke="#0A0A0F" strokeWidth={2} label={{value:`Peak ${maxP.er.toFixed(1)}%`,position:'top',fill:'#C8FF00',fontSize:10,fontFamily:'Syne',fontWeight:700}}/>}
+              {minP && <ReferenceDot x={minP.name} y={minP.er} r={5} fill="#FF6B6B" stroke="#0A0A0F" strokeWidth={2} label={{value:`Low ${minP.er.toFixed(1)}%`,position:'bottom',fill:'#FF6B6B',fontSize:10,fontFamily:'Syne',fontWeight:700}}/>}
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      );
+    }
+
+    function ContentChart({ contentTypes }) {
+      const COLORS = ['#C8FF00','#7C3AED','#FF6B6B','#38BDF8','#F59E0B'];
+      const data = Object.entries(contentTypes).map(([t,s],i)=>({type:t,er:parseFloat(s.avgER.toFixed(3)),count:s.count,ci:i})).sort((a,b)=>b.er-a.er);
+      const max = Math.max(...data.map(d=>d.er));
+      const CustomTip = ({active,payload,label}) => {
+        if (!active||!payload?.length) return null;
+        return <div style={{background:'#1C1C27',border:'1px solid #2A2A35',borderRadius:10,padding:'10px 14px'}}><p style={{fontFamily:'Syne',fontWeight:700,fontSize:13,marginBottom:4}}>{label}</p><p style={{fontFamily:'Syne',fontWeight:700,color:'#C8FF00',fontSize:18}}>{payload[0]?.value?.toFixed(2)}%</p><p style={{color:'rgba(245,240,232,0.3)',fontSize:11}}>avg engagement · {payload[0]?.payload?.count} posts</p></div>;
+      };
+      return (
+        <div className="card" style={{padding:24}}>
+          <div style={{marginBottom:20}}>
+            <p className="section-label" style={{marginBottom:4}}>Content Breakdown</p>
+            <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:17}}>Engagement by type</h3>
+          </div>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={data} layout="vertical" margin={{top:0,right:20,left:10,bottom:0}}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#2A2A35" horizontal={false}/>
+              <XAxis type="number" tick={{fill:'#F5F0E8',opacity:0.22,fontSize:10}} axisLine={false} tickLine={false} tickFormatter={v=>`${v.toFixed(1)}%`}/>
+              <YAxis type="category" dataKey="type" tick={{fill:'#F5F0E8',opacity:0.45,fontSize:11,fontFamily:'Syne',fontWeight:600}} axisLine={false} tickLine={false} width={65}/>
+              <Tooltip content={<CustomTip/>} cursor={{fill:'rgba(200,255,0,0.04)'}}/>
+              <Bar dataKey="er" radius={[0,6,6,0]} barSize={26}>
+                {data.map((e,i)=><Cell key={i} fill={COLORS[e.ci%COLORS.length]} opacity={e.er===max?1:0.5}/>)}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+          <div style={{display:'flex',flexWrap:'wrap',gap:10,marginTop:12}}>
+            {data.map((d,i)=><div key={i} style={{display:'flex',alignItems:'center',gap:6,fontSize:11}}><span style={{width:9,height:9,borderRadius:2,background:COLORS[d.ci%COLORS.length],display:'inline-block'}}/><span style={{color:'rgba(245,240,232,0.45)'}}>{d.type} · {d.count} posts</span></div>)}
+          </div>
+        </div>
+      );
+    }
+
+    function Heatmap({ heatmapData }) {
+      const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      const HLABELS = ['12a','','','3a','','','6a','','','9a','','','12p','','','3p','','','6p','','','9p','',''];
+      const maxVal = useMemo(()=>{ const v=heatmapData.map(d=>d.value).filter(v=>v>0); return v.length?Math.max(...v):1; },[heatmapData]);
+      const top3 = useMemo(()=>[...heatmapData].filter(d=>d.value>0).sort((a,b)=>b.value-a.value).slice(0,3),[heatmapData]);
+      const isTop = (d,h) => top3.some(s=>s.day===d&&s.hour===h);
+      const cellColor = (v,top) => { if(!v) return 'rgba(42,42,53,0.35)'; const t=Math.min(v/maxVal,1); return top?`rgba(200,255,0,${0.35+0.55*t})`:`rgba(124,58,237,${0.12+0.55*t})`; };
+      const hasData = heatmapData.some(d=>d.value>0);
+      return (
+        <div className="card" style={{padding:24}}>
+          <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:20,flexWrap:'wrap',gap:8}}>
+            <div><p className="section-label" style={{marginBottom:4}}>Posting Heatmap</p><h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:17}}>Best times to post</h3></div>
+            <div style={{display:'flex',gap:12,fontSize:11,color:'rgba(245,240,232,0.38)',flexWrap:'wrap'}}>
+              <span style={{display:'flex',alignItems:'center',gap:5}}><span style={{width:10,height:10,borderRadius:2,background:'rgba(200,255,0,0.7)',display:'inline-block'}}/>Top slots</span>
+              <span style={{display:'flex',alignItems:'center',gap:5}}><span style={{width:10,height:10,borderRadius:2,background:'rgba(124,58,237,0.5)',display:'inline-block'}}/>Active</span>
+            </div>
+          </div>
+          {!hasData
+            ? <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:140,color:'rgba(245,240,232,0.25)',fontSize:13,textAlign:'center'}}><div><p>Timestamp data not available</p><p style={{fontSize:11,marginTop:4,opacity:0.7}}>Export with timestamps to see this heatmap</p></div></div>
+            : (
+              <div style={{overflowX:'auto'}}>
+                <div style={{minWidth:520}}>
+                  <div style={{display:'flex',marginLeft:44,marginBottom:4}}>
+                    {HLABELS.map((l,h)=><div key={h} style={{flex:1,textAlign:'center',fontSize:9,color:'rgba(245,240,232,0.22)',fontFamily:'DM Sans'}}>{l}</div>)}
+                  </div>
+                  {DAYS.map((day,d)=>(
+                    <div key={d} style={{display:'flex',alignItems:'center',gap:2,marginBottom:2}}>
+                      <div style={{width:40,textAlign:'right',fontSize:10,color:'rgba(245,240,232,0.28)',fontFamily:'Syne',fontWeight:600,paddingRight:6,flexShrink:0}}>{day}</div>
+                      {Array.from({length:24},(_,h)=>{
+                        const cell=heatmapData.find(c=>c.day===d&&c.hour===h);
+                        const v=cell?.value??0;
+                        const top=isTop(d,h);
+                        return (
+                          <div key={h} className="heatmap-cell" style={{flex:1,height:20,background:cellColor(v,top),outline:top&&v?'1px solid rgba(200,255,0,0.6)':'none',outlineOffset:'-1px'}}>
+                            {v>0 && <div className="tooltip" style={{color:'#F5F0E8'}}><span style={{color:'#C8FF00',fontFamily:'Syne',fontWeight:700}}>{v.toFixed(2)}%</span> ER{top?' ★':''}</div>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )
+          }
+          {hasData && top3.length>0 && (
+            <div style={{marginTop:20,paddingTop:16,borderTop:'1px solid rgba(42,42,53,0.5)'}}>
+              <p style={{fontSize:11,color:'rgba(245,240,232,0.3)',fontWeight:600,fontFamily:'Syne',letterSpacing:'0.12em',textTransform:'uppercase',marginBottom:10}}>Top 3 time slots</p>
+              <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
+                {top3.map((s,i)=>(
+                  <div key={i} style={{display:'flex',alignItems:'center',gap:8,background:'rgba(200,255,0,0.07)',border:'1px solid rgba(200,255,0,0.18)',borderRadius:8,padding:'6px 12px'}}>
+                    <span style={{fontFamily:'Syne',fontWeight:700,color:'#C8FF00',fontSize:12}}>{i+1}</span>
+                    <span style={{fontSize:12}}>{DAYS[s.day]} {s.hour}:00 — {s.value.toFixed(2)}% ER</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function CopyBtn({ text }) {
+      const [copied, setCopied] = useState(false);
+      const handle = () => { navigator.clipboard.writeText(text).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);}); };
+      return (
+        <button onClick={handle} style={{display:'flex',alignItems:'center',gap:6,fontSize:10,fontFamily:'Syne',fontWeight:700,letterSpacing:'0.12em',textTransform:'uppercase',padding:'5px 10px',borderRadius:7,border:'none',cursor:'pointer',transition:'all 0.18s',background:copied?'rgba(200,255,0,0.15)':'#1C1C27',color:copied?'#C8FF00':'rgba(245,240,232,0.38)'}}>
+          {copied?'✓ Copied':'Copy'}
+        </button>
+      );
+    }
+
+    function AIInsights({ insights }) {
+      if (!insights) return null;
+      const { hooks, contentRecommendations, engagementDiagnosis, postingStrategy, bigInsight, isFallback } = insights;
+      const recColors = ['#C8FF00','#7C3AED','#FF6B6B'];
+      const shareAll = () => { navigator.clipboard.writeText(`CreatorLens AI Insights\n\nHooks:\n${hooks.join('\n')}\n\nBig Insight:\n${bigInsight}\n\nPosting Strategy:\n${postingStrategy}`); };
+      return (
+        <div>
+          {isFallback && (
+            <div style={{display:'flex',alignItems:'flex-start',gap:12,background:'#1C1510',border:'1px solid #3A2A18',borderRadius:12,padding:'14px 18px',marginBottom:24}}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" style={{color:'#F59E0B',flexShrink:0,marginTop:1}}><path d="M12 9v4M12 16.5v.5" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round"/><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" stroke="#F59E0B" strokeWidth="1.8"/></svg>
+              <p style={{color:'rgba(245,180,14,0.8)',fontSize:13}}>Showing pre-generated insights — add your Claude API key in the header for real AI analysis based on your actual data.</p>
+            </div>
+          )}
+
+          {/* Big Insight */}
+          <div style={{position:'relative',background:'linear-gradient(135deg,rgba(200,255,0,0.05),rgba(124,58,237,0.05))',border:'1px solid rgba(200,255,0,0.18)',borderRadius:16,overflow:'hidden',marginBottom:28}}>
+            <div style={{position:'absolute',top:0,left:0,width:4,height:'100%',background:'#C8FF00',borderRadius:'16px 0 0 16px'}}/>
+            <div style={{padding:'24px 28px'}}>
+              <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2a7 7 0 0 1 7 7c0 4-3 7-7 9-4-2-7-5-7-9a7 7 0 0 1 7-7z" stroke="#C8FF00" strokeWidth="1.8"/></svg>
+                <span className="lime-tag">One Big Insight</span>
+              </div>
+              <p style={{fontFamily:'Syne',fontWeight:600,fontSize:'clamp(14px,1.6vw,18px)',lineHeight:1.65}}>&ldquo;{bigInsight}&rdquo;</p>
+            </div>
+          </div>
+
+          {/* Hooks + Diagnosis grid */}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:24,marginBottom:24}}>
+            <div>
+              <div style={{marginBottom:16}}>
+                <p className="section-label" style={{marginBottom:4}}>Content Hooks</p>
+                <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:16}}>Use these verbatim</h3>
+              </div>
+              <div style={{display:'flex',flexDirection:'column',gap:10}}>
+                {hooks.map((h,i)=>(
+                  <div key={i} className="card" style={{padding:'16px 18px'}}>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
+                      <span className="lime-tag">Hook {i+1}</span>
+                      <CopyBtn text={h}/>
+                    </div>
+                    <p style={{fontSize:13,lineHeight:1.65}}>{h}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',gap:16}}>
+              <div>
+                <p className="section-label" style={{marginBottom:4}}>Engagement Diagnosis</p>
+                <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:16,marginBottom:12}}>Why your numbers vary</h3>
+                <div className="card" style={{padding:'18px 20px'}}>
+                  <div style={{display:'flex',gap:12}}>
+                    <div style={{width:3,background:'rgba(124,58,237,0.6)',borderRadius:4,flexShrink:0}}/>
+                    <p style={{color:'rgba(245,240,232,0.68)',fontSize:13,lineHeight:1.7}}>{engagementDiagnosis}</p>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <p className="section-label" style={{marginBottom:4}}>Posting Strategy</p>
+                <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:16,marginBottom:12}}>Based on your data</h3>
+                <div className="card" style={{padding:'18px 20px'}}>
+                  <div style={{display:'flex',gap:12}}>
+                    <div style={{width:3,background:'rgba(200,255,0,0.6)',borderRadius:4,flexShrink:0}}/>
+                    <p style={{color:'rgba(245,240,232,0.68)',fontSize:13,lineHeight:1.7}}>{postingStrategy}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Content Recommendations */}
+          <div style={{marginBottom:20}}>
+            <div style={{marginBottom:16}}>
+              <p className="section-label" style={{marginBottom:4}}>Content Recommendations</p>
+              <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:16}}>3 ideas for next week</h3>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:14}}>
+              {(contentRecommendations||[]).slice(0,3).map((r,i)=>(
+                <div key={i} className="card" style={{padding:'20px',border:`1px solid ${recColors[i%recColors.length]}18`}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}>
+                    <span style={{fontSize:10,fontFamily:'Syne',fontWeight:700,letterSpacing:'0.14em',textTransform:'uppercase',background:`${recColors[i%recColors.length]}18`,color:recColors[i%recColors.length],padding:'4px 10px',borderRadius:999}}>{r.format}</span>
+                    <span style={{color:'rgba(245,240,232,0.25)',fontSize:11}}>Idea {i+1}</span>
+                  </div>
+                  <h4 style={{fontFamily:'Syne',fontWeight:700,fontSize:13,marginBottom:8}}>{r.topic}</h4>
+                  <p style={{color:'rgba(245,240,232,0.45)',fontSize:12,lineHeight:1.7}}>{r.angle}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{display:'flex',justifyContent:'center',marginTop:8}}>
+            <button className="btn-ghost" onClick={shareAll}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="18" cy="5" r="3" stroke="currentColor" strokeWidth="1.8"/><circle cx="6" cy="12" r="3" stroke="currentColor" strokeWidth="1.8"/><circle cx="18" cy="19" r="3" stroke="currentColor" strokeWidth="1.8"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51L8.59 10.49" stroke="currentColor" strokeWidth="1.8"/></svg>
+              Copy all insights to clipboard
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function Dashboard({ data, insights, platform, apiKey, onApiKeyChange, onReset, error, onErrorDismiss }) {
+      const { posts, metrics, contentTypes, heatmapData, topPosts, bottomPosts, dateRange } = data;
+      const [apiInput, setApiInput] = useState(apiKey);
+      const [showKey, setShowKey] = useState(false);
+      const fmt = (d) => d?.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})||'';
+      const fmtShort = (d) => d?.toLocaleDateString('en-US',{month:'short',day:'numeric'})||'';
+      const range = dateRange ? `${fmtShort(dateRange.start)} – ${fmt(dateRange.end)}` : '';
+      const postColors = {top:'rgba(200,255,0,0.1)',topBorder:'rgba(200,255,0,0.2)',topText:'#C8FF00',bot:'rgba(255,107,107,0.1)',botBorder:'rgba(255,107,107,0.2)',botText:'#FF6B6B'};
+      const Divider = () => <div style={{height:1,background:'rgba(42,42,53,0.5)',margin:'40px 0'}}/>;
+
+      return (
+        <div style={{minHeight:'100vh',background:'#0A0A0F'}}>
+          {error && <Toast message={error} type="warn" onDismiss={onErrorDismiss}/>}
+          <header className="no-print" style={{position:'sticky',top:0,zIndex:40,background:'rgba(10,10,15,0.92)',backdropFilter:'blur(16px)',borderBottom:'1px solid rgba(42,42,53,0.5)',padding:'14px 28px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
+            <div style={{display:'flex',alignItems:'center',gap:12}}>
+              <div style={{width:28,height:28,background:'#C8FF00',borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 11L7 3l5 8H2z" fill="#0A0A0F"/></svg>
+              </div>
+              <span style={{fontFamily:'Syne',fontWeight:700,fontSize:14}}>CreatorLens</span>
+              <div style={{width:1,height:14,background:'#2A2A35'}}/>
+              <div style={{display:'flex',alignItems:'center',gap:8,fontSize:12,color:'rgba(245,240,232,0.4)'}}>
+                <span style={{width:6,height:6,borderRadius:'50%',background:platform==='instagram'?'#E1306C':'#FF0050',display:'inline-block'}}/>
+                <span style={{textTransform:'capitalize'}}>{platform}</span>
+                <span style={{opacity:0.4}}>·</span>
+                <span>{range}</span>
+              </div>
+            </div>
+            <div style={{display:'flex',alignItems:'center',gap:10}}>
+              {!apiKey && (
+                showKey
+                  ? <div style={{display:'flex',alignItems:'center',gap:8}}>
+                      <input type="password" placeholder="sk-ant-..." value={apiInput} onChange={e=>setApiInput(e.target.value)}
+                        style={{background:'#1C1C27',border:'1px solid #2A2A35',borderRadius:8,padding:'6px 12px',color:'rgba(245,240,232,0.8)',fontSize:12,outline:'none',fontFamily:'monospace',width:200}}/>
+                      <button className="btn-primary" style={{padding:'6px 14px',fontSize:12}} onClick={()=>{onApiKeyChange(apiInput);setShowKey(false);}}>Save</button>
+                    </div>
+                  : <button onClick={()=>setShowKey(true)} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(200,255,0,0.6)',fontSize:12,display:'flex',alignItems:'center',gap:6,fontFamily:'DM Sans'}} onMouseOver={e=>e.currentTarget.style.color='#C8FF00'} onMouseOut={e=>e.currentTarget.style.color='rgba(200,255,0,0.6)'}>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="1.8"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" strokeWidth="1.8"/></svg>
+                      Add API key
+                    </button>
+              )}
+              <button className="btn-ghost" style={{padding:'7px 16px',fontSize:12}} onClick={onReset}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M3 3v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                New analysis
+              </button>
+            </div>
+          </header>
+
+          <main style={{maxWidth:1100,margin:'0 auto',padding:'36px 24px 60px'}}>
+            {/* Page title */}
+            <div className="fade-in" style={{marginBottom:32}}>
+              <div style={{marginBottom:10}}><span className="lime-tag">{metrics.totalPosts} posts analyzed</span></div>
+              <h1 style={{fontFamily:'Syne',fontWeight:800,fontSize:'clamp(26px,4vw,38px)',lineHeight:1.1,marginBottom:8}}>Your Content Strategy Report</h1>
+              <p style={{color:'rgba(245,240,232,0.35)',fontSize:13}}>{range}</p>
+            </div>
+
+            {/* Metrics */}
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:14,marginBottom:0}}>
+              <MetricCard label="Avg Engagement Rate" value={metrics.avgEngagementRate} suffix="%" trend={1.2} delay={0} highlight icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}/>
+              <MetricCard label="Total Likes" value={metrics.totalLikes} delay={80} subtext={`${metrics.totalComments.toLocaleString()} comments`} icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" stroke="currentColor" strokeWidth="1.8"/></svg>}/>
+              <MetricCard label="Peak Posting Day" value={0} textValue={metrics.peakDay} delay={160} icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.8"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>}/>
+              <MetricCard label="Total Posts" value={metrics.totalPosts} delay={240} subtext={`Best: ${metrics.bestContentType}`} icon={<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.8"/><rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" strokeWidth="1.8"/></svg>}/>
+            </div>
+
+            <Divider/>
+
+            {/* Charts */}
+            <div style={{marginBottom:20}}>
+              <EngChart posts={posts}/>
+            </div>
+            <Divider/>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(320px,1fr))',gap:16,marginBottom:0}}>
+              <ContentChart contentTypes={contentTypes}/>
+              <Heatmap heatmapData={heatmapData}/>
+            </div>
+
+            <Divider/>
+
+            {/* Top/Bottom posts */}
+            <div style={{marginBottom:0}}>
+              <p className="section-label" style={{marginBottom:4}}>Post Performance</p>
+              <h2 style={{fontFamily:'Syne',fontWeight:700,fontSize:20,marginBottom:20}}>Your best &amp; worst posts</h2>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))',gap:20}}>
+                {[{list:topPosts,label:'Top performing',col:postColors.top,border:postColors.topBorder,text:postColors.topText},{list:bottomPosts,label:'Needs improvement',col:postColors.bot,border:postColors.botBorder,text:postColors.botText}].map((group,gi)=>(
+                  <div key={gi}>
+                    <p style={{fontSize:11,fontFamily:'Syne',fontWeight:700,color:'rgba(245,240,232,0.3)',textTransform:'uppercase',letterSpacing:'0.14em',marginBottom:10}}>{group.label}</p>
+                    <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                      {group.list.slice(0,3).map((p,i)=>(
+                        <div key={i} className="card" style={{display:'flex',alignItems:'center',gap:12,padding:'12px 16px'}}>
+                          <div style={{width:30,height:30,background:group.col,border:`1px solid ${group.border}`,borderRadius:8,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                            <span style={{fontFamily:'Syne',fontWeight:700,color:group.text,fontSize:11}}>{i+1}</span>
+                          </div>
+                          <div style={{flex:1,minWidth:0}}>
+                            <p style={{fontSize:12,fontWeight:500,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.caption||p.postType||'Post'}</p>
+                            <p style={{color:'rgba(245,240,232,0.3)',fontSize:10,marginTop:2}}>{p.date.toLocaleDateString('en-US',{month:'short',day:'numeric'})} · {p.postType}</p>
+                          </div>
+                          <div style={{textAlign:'right',flexShrink:0}}>
+                            <p style={{fontFamily:'Syne',fontWeight:700,color:group.text,fontSize:13}}>{p.engagementRate.toFixed(2)}%</p>
+                            <p style={{color:'rgba(245,240,232,0.25)',fontSize:10}}>ER</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <Divider/>
+
+            {/* AI Insights */}
+            <div style={{marginBottom:0}}>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:24,flexWrap:'wrap',gap:12}}>
+                <div>
+                  <p className="section-label" style={{marginBottom:4}}>AI Strategy</p>
+                  <h2 style={{fontFamily:'Syne',fontWeight:700,fontSize:20}}>Your personalized content strategy</h2>
+                </div>
+                <span className="lime-tag" style={{display:'flex',alignItems:'center',gap:6}}>
+                  <span style={{width:6,height:6,borderRadius:'50%',background:'#C8FF00',display:'inline-block'}}/>
+                  Powered by Claude
+                </span>
+              </div>
+              <AIInsights insights={insights}/>
+            </div>
+
+            <Divider/>
+
+            {/* Export */}
+            <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:20,background:'#13131A',border:'1px solid #2A2A35',borderRadius:16,padding:'28px 32px'}}>
+              <div>
+                <h3 style={{fontFamily:'Syne',fontWeight:700,fontSize:17,marginBottom:6}}>Save your strategy</h3>
+                <p style={{color:'rgba(245,240,232,0.35)',fontSize:13}}>Export as PDF or start fresh with a new account.</p>
+              </div>
+              <div style={{display:'flex',gap:10,flexWrap:'wrap'}}>
+                <button className="btn-primary" onClick={()=>window.print()}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  Download Strategy
+                </button>
+                <button className="btn-ghost" onClick={onReset}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/><path d="M3 3v5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  Analyze another
+                </button>
+              </div>
+            </div>
+
+            <div style={{marginTop:24,display:'flex',justifyContent:'space-between',color:'rgba(245,240,232,0.18)',fontSize:12,flexWrap:'wrap',gap:8}}>
+              <span>© 2025 CreatorLens</span>
+              <a href="https://anthropic.com" target="_blank" rel="noopener noreferrer" style={{color:'rgba(245,240,232,0.18)',textDecoration:'none',display:'flex',alignItems:'center',gap:6}} onMouseOver={e=>e.currentTarget.style.color='rgba(245,240,232,0.4)'} onMouseOut={e=>e.currentTarget.style.color='rgba(245,240,232,0.18)'}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="1.8"/></svg>
+                Built with Claude API · Anthropic
+              </a>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    // ─── App ──────────────────────────────────────────────────────────────────
+
+    function App() {
+      const [screen, setScreen] = useState('landing');
+      const [platform, setPlatform] = useState('instagram');
+      const [parsedData, setParsedData] = useState(null);
+      const [insights, setInsights] = useState(null);
+      const [step, setStep] = useState(0);
+      const [error, setError] = useState(null);
+      const [apiKey, setApiKey] = useState(() => localStorage.getItem('cl_api_key')||'');
+
+      const saveKey = useCallback(k => { setApiKey(k); localStorage.setItem('cl_api_key', k); }, []);
+
+      const handleFile = useCallback(async (file) => {
+        setError(null); setScreen('processing'); setStep(0);
+        try {
+          await delay(700); setStep(1);
+          const data = await parseCSV(file, platform);
+          setParsedData(data);
+          await delay(600); setStep(2); await delay(700); setStep(3);
+          let ai;
+          if (apiKey?.startsWith('sk-ant-')) {
+            try { ai = await callClaudeAPI(apiKey.trim(), data, platform); }
+            catch(e) { setError(`AI used fallback — ${e.message.slice(0,80)}`); ai = getFallbackInsights(data); }
+          } else {
+            ai = getFallbackInsights(data);
+            if (!apiKey) setError('No API key — showing sample insights. Add your Claude API key for real analysis.');
+          }
+          setInsights(ai); await delay(400); setScreen('dashboard');
+        } catch(e) { setError(e.message); setScreen('landing'); }
+      }, [platform, apiKey]);
+
+      const handleSample = useCallback(() => handleFile(generateSampleData(platform)), [platform, handleFile]);
+      const handleReset = useCallback(() => { setScreen('landing'); setParsedData(null); setInsights(null); setError(null); setStep(0); }, []);
+
+      if (screen==='landing') return <Landing platform={platform} setPlatform={setPlatform} onFileUpload={handleFile} onSampleData={handleSample} apiKey={apiKey} onApiKeyChange={saveKey} error={error} onErrorDismiss={()=>setError(null)}/>;
+      if (screen==='processing') return <Processing step={step}/>;
+      if (screen==='dashboard' && parsedData) return <Dashboard data={parsedData} insights={insights} platform={platform} apiKey={apiKey} onApiKeyChange={saveKey} onReset={handleReset} error={error} onErrorDismiss={()=>setError(null)}/>;
+      return null;
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+</body>
+</html>
