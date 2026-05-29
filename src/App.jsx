@@ -15,7 +15,7 @@ export default function App() {
   const [insights, setInsights] = useState(null);
   const [processingStep, setProcessingStep] = useState(0);
   const [error, setError] = useState(null);
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('cl_api_key') || '');
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem('cl_api_key') || import.meta.env.VITE_ANTHROPIC_API_KEY || '');
 
   const saveApiKey = useCallback((key) => {
     setApiKey(key);
